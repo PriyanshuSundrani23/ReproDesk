@@ -1,6 +1,21 @@
+import { Link } from 'react-router-dom';
 import BugBadge from './BugBadge.jsx';
 
 const STATUSES = ['Open', 'In Progress', 'Resolved', 'Closed'];
+
+function formatDate(isoString) {
+  const date = new Date(isoString);
+
+  if (Number.isNaN(date.getTime())) {
+    return isoString;
+  }
+
+  return date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
 
 function RecentBugsTable({ bugs, onStatusChange }) {
   return (
@@ -18,8 +33,10 @@ function RecentBugsTable({ bugs, onStatusChange }) {
           {bugs.map((bug) => (
             <tr key={bug.id}>
               <td className="bug-title-cell">
-                <span className="bug-id">{bug.id}</span>
-                <span className="bug-title">{bug.title}</span>
+                <Link to={`/bugs/${bug.id}`} className="bug-link">
+                  <span className="bug-id">{bug.id}</span>
+                  <span className="bug-title">{bug.title}</span>
+                </Link>
               </td>
               <td>
                 <BugBadge type="priority" value={bug.priority} />
@@ -43,7 +60,9 @@ function RecentBugsTable({ bugs, onStatusChange }) {
                   )}
                 </div>
               </td>
-              <td className="bug-date-cell">{bug.createdAt}</td>
+              <td className="bug-date-cell" title={bug.createdAt}>
+                {formatDate(bug.createdAt)}
+              </td>
             </tr>
           ))}
         </tbody>

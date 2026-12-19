@@ -1,11 +1,13 @@
+import { NavLink } from 'react-router-dom';
+
 const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard' },
-  { id: 'all-bugs', label: 'All Bugs' },
-  { id: 'settings', label: 'Settings' },
-  { id: 'reports', label: 'Reports' },
+  { path: '/', label: 'Dashboard' },
+  { path: '/bugs', label: 'All Bugs' },
+  { path: '/settings', label: 'Settings' },
+  { path: '/reports', label: 'Reports' },
 ];
 
-function Sidebar({ activePage, onNavigate }) {
+function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
@@ -16,12 +18,14 @@ function Sidebar({ activePage, onNavigate }) {
       <nav>
         <ul className="sidebar-nav">
           {NAV_ITEMS.map((item) => (
-            <li
-              key={item.id}
-              className={item.id === activePage ? 'nav-item active' : 'nav-item'}
-              onClick={() => onNavigate(item.id)}
-            >
-              {item.label}
+            <li key={item.path}>
+              <NavLink
+                to={item.path}
+                end={item.path === '/'}
+                className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')}
+              >
+                {item.label}
+              </NavLink>
             </li>
           ))}
         </ul>

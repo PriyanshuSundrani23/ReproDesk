@@ -11,12 +11,15 @@ import './CreateBugForm.css';
  *     - onCreateBug: sends the validated bug data to the parent.
  *     - onClose: informs the parent that the user cancelled or closed the form.
  */
-function CreateBugForm({ onClose, onCreateBug }) {
+function CreateBugForm({ onClose, onCreateBug, initialBug = null }) {
+  const isEditMode = Boolean(initialBug);
+
   // 1. Local state for form fields (controlled component pattern)
   const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    priority: 'Medium', // sensible default priority
+    title: initialBug?.title ?? '',
+    description: initialBug?.description ?? '',
+    priority: initialBug?.priority ?? 'Medium', // sensible default priority
+    assignee: initialBug?.assignee ?? '',
   });
 
   // 2. Local state for validation errors
@@ -85,7 +88,7 @@ function CreateBugForm({ onClose, onCreateBug }) {
   };
 
   // 5. Handle form submission
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     // Prevent the default browser reload on form submission
     e.preventDefault();
 
@@ -97,18 +100,29 @@ function CreateBugForm({ onClose, onCreateBug }) {
       return;
     }
 
-    // Call the parent's callback with the trimmed, valid bug data
-    onCreateBug({
+    const payload = {
       title: formData.title.trim(),
       description: formData.description.trim(),
       priority: formData.priority,
-    });
+    };
+
+    if (isEditMode) {
+      payload.assignee = formData.assignee.trim() || null;
+    }
+
+    setIsSubmitting(true);
+    try {
+      // Call the parent's callback with the trimmed, valid bug data
+      await onCreateBug(payload);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className="create-bug-card">
       <div className="form-header">
-        <h3 className="form-title">Report a New Bug</h3>
+        <h3 className="form-title">{isEditMode ? 'Edit Bug' : 'Report a New Bug'}</h3>
         <button
           type="button"
           className="close-btn"
@@ -187,12 +201,31 @@ function CreateBugForm({ onClose, onCreateBug }) {
           )}
         </div>
 
+        {/* Assignee (shown when editing an existing bug) */}
+        {isEditMode && (
+          <div className="form-group">
+            <label className="form-label" htmlFor="assignee">
+              Assignee
+            </label>
+            <input
+              id="assignee"
+              name="assignee"
+              type="text"
+              placeholder="Leave blank for Unassigned"
+              className="form-input"
+              value={formData.assignee}
+              onChange={handleChange}
+            />
+          </div>
+        )}
+
         {/* Action Buttons */}
         <div className="form-actions">
           <button
             type="button"
             className="btn btn-secondary"
             onClick={onClose}
+            disabled={isSubmitting}
           >
             Cancel
           </button>
@@ -201,7 +234,9 @@ function CreateBugForm({ onClose, onCreateBug }) {
             className="btn btn-primary"
             disabled={isSubmitting}
           >
-            {isSubmitting ? 'Submitting...' : 'Submit Bug'}
+            {isSubmitting
+              ? isEditMode ? 'Saving...' : 'Submitting...'
+              : isEditMode ? 'Save Changes' : 'Submit Bug'}
           </button>
         </div>
       </form>
