@@ -17,7 +17,29 @@ function formatDate(isoString) {
   });
 }
 
-function RecentBugsTable({ bugs, onStatusChange }) {
+function formatDateTime(isoString) {
+  const date = new Date(isoString);
+
+  if (Number.isNaN(date.getTime())) {
+    return isoString;
+  }
+
+  return date.toLocaleString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+function RecentBugsTable({
+  bugs,
+  onStatusChange,
+  dateField = 'createdAt',
+  dateLabel = 'Date',
+  showTime = false,
+}) {
   return (
     <div className="table-container">
       <table className="bugs-table">
@@ -26,7 +48,7 @@ function RecentBugsTable({ bugs, onStatusChange }) {
             <th>Bug</th>
             <th>Priority</th>
             <th>Status</th>
-            <th>Date</th>
+            <th>{dateLabel}</th>
           </tr>
         </thead>
         <tbody>
@@ -60,8 +82,8 @@ function RecentBugsTable({ bugs, onStatusChange }) {
                   )}
                 </div>
               </td>
-              <td className="bug-date-cell" title={bug.createdAt}>
-                {formatDate(bug.createdAt)}
+              <td className="bug-date-cell" title={bug[dateField]}>
+                {showTime ? formatDateTime(bug[dateField]) : formatDate(bug[dateField])}
               </td>
             </tr>
           ))}

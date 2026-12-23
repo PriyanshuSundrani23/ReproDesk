@@ -2,7 +2,10 @@ import { useState } from 'react';
 import StatCard from '../components/dashboard/StatCard.jsx';
 import RecentBugsTable from '../components/bugs/RecentBugsTable.jsx';
 import CreateBugForm from '../components/bugs/CreateBugForm.jsx';
+import BugBadge from '../components/bugs/BugBadge.jsx';
 import './DashboardPage.css';
+
+const PRIORITY_ORDER = ['Critical', 'High', 'Medium', 'Low'];
 
 /**
  * DashboardPage
@@ -19,6 +22,16 @@ function DashboardPage({ bugs, isLoading, error, onCreateBug }) {
   const inProgressBugs = bugs.filter((bug) => bug.status === 'In Progress').length;
   const resolvedBugs = bugs.filter((bug) => bug.status === 'Resolved').length;
   const closedBugs = bugs.filter((bug) => bug.status === 'Closed').length;
+
+  const priorityCounts = PRIORITY_ORDER.map((priority) => {
+    const count = bugs.filter((bug) => bug.priority === priority).length;
+    const percentage = totalBugs > 0 ? Math.round((count / totalBugs) * 100) : 0;
+    return { priority, count, percentage };
+  });
+
+  const recentBugs = [...bugs]
+    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+    .slice(0, 5);
 
   const handleAddBug = (newBugData) => {
     onCreateBug(newBugData);
@@ -52,9 +65,9 @@ function DashboardPage({ bugs, isLoading, error, onCreateBug }) {
       )}
 
       {isLoading ? (
-        <p>Loading bugs...</p>
+        <div className="state-message">Loading bugs...</div>
       ) : error ? (
-        <p>Failed to load bugs: {error}</p>
+        <div className="state-message state-message-error">Failed to load bugs: {error}</div>
       ) : (
         <>
           {/* 3. Summary Stat Cards Grid */}
@@ -66,14 +79,48 @@ function DashboardPage({ bugs, isLoading, error, onCreateBug }) {
             <StatCard title="Closed" value={closedBugs} type="closed" />
           </section>
 
-          {/* 4. Recent Bugs Table Section */}
-          <section className="recent-bugs-section">
+          {/* 4. Priority Breakdown Section */}
+          <section className="priority-breakdown-section">
             <div className="section-header">
-              <h2 className="section-title">Recent Bugs</h2>
-              <span className="section-badge">{bugs.length} reported</span>
+              <h2 className="section-title">Priority Breakdown</h2>
+              <span className="section-badge">{totalBugs} total</span>
             </div>
 
-            <RecentBugsTable bugs={bugs} />
+            <div className="priority-breakdown-grid">
+              {priorityCounts.map(({ priority, count, percentage }) => (
+                <div key={priority} className="priority-breakdown-item">
+                  <div className="priority-breakdown-meta">
+                    <BugBadge type="priority" value={priority} />
+                    <span className="priority-breakdown-count">
+                      {count} <span className="priority-breakdown-pct">({percentage}%)</span>
+                    </span>
+                  </div>
+                  <div className="priority-bar-track" aria-hidden="true">
+                    <div
+                      className={`priority-bar-fill priority-bar-${priority.toLowerCase()}`}
+                      style={{ width: `${percentage}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 5. Recent Activity Section */}
+          <section className="recent-bugs-section">
+            <div className="section-header">
+              <h2 className="section-title">Recent Activity</h2>
+              <span className="section-badge">
+                Latest {recentBugs.length} of {totalBugs}
+              </span>
+            </div>
+
+            <RecentBugsTable
+              bugs={recentBugs}
+              dateField="updatedAt"
+              dateLabel="Last Updated"
+              showTime
+            />
           </section>
         </>
       )}
